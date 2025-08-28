@@ -1,5 +1,5 @@
 {
-  "name": "st-flightstats-back",
+  "name": "med-eft-api",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -15,26 +15,11 @@
     "lint": "eslint ."
   },
   "author": {
-    "name": "ClockWork Dev Team",
-    "email": "dev@sensortransport.com",
-    "homepage": "https://my.sensortransport.com",
-    "role": "Company",
-    "developers": [
-      {
-        "name": "Nargel Velasco",
-        "email": "nargel@sensortransport.com"
-      },
-      {
-        "name": "Rodel Velasco",
-        "email": "rodel@sensortransport.com"
-      },
-      {
-        "name": "Oscar Yu",
-        "email": "oscar@sensortransport.com"
-      }
-    ]
+    "name": "Nargel Velasco",
+    "email": "nargelrvelasco@gmail.com",
+    "homepage": "",
+    "role": "Company"
   },
-  "license": "ISC",
   "dependencies": {
     "@koa/cors": "^2.2.2",
     "@sendgrid/mail": "^6.3.1",
@@ -92,8 +77,13 @@
   "devDependencies": {
     "eslint": "^5.16.0",
     "eslint-config-airbnb-base": "^13.2.0",
+    "eslint-config-prettier": "^6.15.0",
     "eslint-plugin-import": "^2.18.2",
+    "eslint-plugin-prettier": "^3.4.1",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.3.0",
     "husky": "^1.3.1",
-    "nodemon": "^1.18.11"
+    "nodemon": "^1.18.11",
+    "prettier": "^2.8.8"
   }
 }

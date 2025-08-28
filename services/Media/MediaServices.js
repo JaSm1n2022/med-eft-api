@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 /* eslint-disable camelcase */
 /* eslint-disable no-console */
 
@@ -14,6 +15,7 @@ const {
   getAdjustment,
   getRemittanceSummary,
 } = require("../../utils/helperImsParser");
+
 class MediaService {
   static async writeExcel(sheet) {
     console.log("[sheets]", sheet);
@@ -22,10 +24,11 @@ class MediaService {
 
     return resp;
   }
+
   static async parseMedicaid(ims) {
     const resp = await MediaHandler.parseMedicaid(ims);
     if (resp) {
-      const data = JSON.stringify(resp); //.replace(/\\n/g, "");;
+      const data = JSON.stringify(resp); // .replace(/\\n/g, "");;
       const adjustmentServiceInfo = getAdjustment(data);
       console.log(
         "[adjustmentServiceInfp",
@@ -94,8 +97,7 @@ class MediaService {
         totalDeniedAmount = parseFloat(medicaidDenied.amount.replace(/,/g, ""));
       }
       if (medicareDenied && medicareDenied.amount) {
-        totalDeniedAmount =
-          totalDeniedAmount + parseFloat(medicareDenied.amount);
+        totalDeniedAmount += parseFloat(medicareDenied.amount);
       }
       console.log("[Remiitance]", remittance);
       const result = {
@@ -107,7 +109,7 @@ class MediaService {
           paid: medicarePaid,
           denied: medicareDenied,
         },
-        netPayment: netPayment,
+        netPayment,
         deniedAmount: { amount: totalDeniedAmount },
         totalNumber: {
           payments: totalNbrClaimPayments,
@@ -124,19 +126,19 @@ class MediaService {
       };
       return { data: result, msg: "success" };
     }
+    return { data: {}, msg: "success" };
   }
 
   static async parseMedicare(ims) {
     const resp = await MediaHandler.parseMedicare(ims);
     if (resp) {
-      const data = JSON.stringify(resp); //.replace(/\\n/g, "");;
+      const data = JSON.stringify(resp); // .replace(/\\n/g, "");;
       const payments = getMedicarePayments(data);
       const medicareSummary = getMedicareTotalRemittance(data);
       console.log("[payments]", payments);
       console.log("[medicare Summary]", medicareSummary);
       const serviceSummary = [];
       for (const [key, value] of payments.services) {
-        console.log(key + " = " + value);
         serviceSummary.push({
           service: key,
           cnt: value,
@@ -145,10 +147,11 @@ class MediaService {
       const result = {
         summary: medicareSummary,
         payments: payments.details,
-        serviceSummary: serviceSummary,
+        serviceSummary,
       };
       return { data: result, msg: "success" };
     }
+    return { data: {}, msg: "success" };
   }
 }
 

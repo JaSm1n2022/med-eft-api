@@ -18,7 +18,7 @@ class GlobalAuthClass {
     const user = await UserHandler.findUserById(verified._id);
 
     if (!user || (user && user.data && !user.data._id))
-      throw new AuthenticationError({ message: errorDetails.UNAUTHORIZED });
+      throw new AuthenticationError({ message: "Unauthorized" });
 
     if (user && user.data && user.data._id) {
       const { name, roles, _id, company } = verified;
@@ -29,7 +29,7 @@ class GlobalAuthClass {
         company,
       };
     }
-    throw new AuthenticationError({ message: errorDetails.UNAUTHORIZED });
+    throw new AuthenticationError({ message: "Unauthorized" });
   }
 
   static async authenticate(ctx) {
@@ -44,13 +44,13 @@ class GlobalAuthClass {
     const user = await UserHandler.findUserById(verified._id);
 
     if (!user || (user && user.data && !user.data._id))
-      throw new AuthenticationError({ message: errorDetails.UNAUTHORIZED });
+      throw new AuthenticationError({ message: "Unauthorized" });
 
     if (user && user.data && user.data._id) {
       const { name, roles, _id } = verified;
       return { name, roles, _id };
     }
-    throw new AuthenticationError({ message: errorDetails.UNAUTHORIZED });
+    throw new AuthenticationError({ message: "Unauthorized" });
   }
 
   /**

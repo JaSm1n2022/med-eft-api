@@ -1,5 +1,6 @@
-const fs = require('fs');
-const pdfParse = require('pdf-parse');
+const fs = require("fs");
+const pdfParse = require("pdf-parse");
+
 module.exports.writeExcel = async function (sheet) {
   return new Promise((resolve) => {
     resolve(sheet);
@@ -23,33 +24,23 @@ module.exports.writeExcel = async function (sheet) {
 };
 module.exports.parseMedicaid = async function (ims) {
   return new Promise(async (resolve) => {
-    
-    const buffer = fs.readFileSync('/Users/nargelmac/Documents/Dropbox/ims/medicaid/'+ims.filename);
-    
+    const buffer = fs.readFileSync(
+      `/Users/nargelmac/Documents/Dropbox/ims/medicaid/${ims.filename}`
+    );
+
     try {
-        const data = await pdfParse(buffer);
-        //console.log('data',data);
-        resolve(data);
-    }catch(err){
-        throw new Error(err);
+      const data = await pdfParse(buffer);
+      // console.log('data',data);
+      resolve(data);
+    } catch (err) {
+      throw new Error(err);
     }
-  
   });
 };
 
+// eslint-disable-next-line func-names
 module.exports.parseMedicare = async function (ims) {
   return new Promise(async (resolve) => {
-    console.log('[data]',ims);
-    const buffer = fs.readFileSync('/Users/nargelmac/Documents/Dropbox/ims/medicare/'+ims.filename);
-    
-    try {
-        const data = await pdfParse(buffer);
-       // console.log('[data medicare]',data);
-        resolve(data);
-    }catch(err){
-        throw new Error(err);
-    }
-  
+    resolve(ims);
   });
 };
-

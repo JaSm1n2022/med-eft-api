@@ -1,5 +1,5 @@
 /* eslint-disable max-classes-per-file */
-const { BASE_ERRORS } = require('./constants');
+const { BASE_ERRORS } = require("./constants");
 
 class BaseError extends Error {}
 
@@ -13,12 +13,12 @@ class InternalServerError extends BaseError {
     let error = BASE_ERRORS.INTERNAL_SERVER_ERROR;
     if (this.details) {
       error = { ...error, details: this.details };
-    } else error = { ...error, details: BASE_ERRORS.INTERNAL_SERVER_ERROR.debug };
+    } else
+      error = { ...error, details: BASE_ERRORS.INTERNAL_SERVER_ERROR.debug };
 
     return error;
   }
 }
-
 
 class InvalidUserCredentials extends BaseError {
   constructor(details) {
@@ -31,7 +31,8 @@ class InvalidUserCredentials extends BaseError {
 
     if (this.details) {
       error = { ...error, details: this.details };
-    } else error = { ...error, details: BASE_ERRORS.INVALID_USER_CREDENTIALS.debug };
+    } else
+      error = { ...error, details: BASE_ERRORS.INVALID_USER_CREDENTIALS.debug };
     return error;
   }
 }
@@ -47,7 +48,8 @@ class AccessDeniedError extends BaseError {
 
     if (this.details) {
       return { ...error, details: this.details };
-    } error = { ...error, details: BASE_ERRORS.ACCESS_DENIED_ERROR.debug };
+    }
+    error = { ...error, details: BASE_ERRORS.ACCESS_DENIED_ERROR.debug };
     return error;
   }
 }
@@ -114,16 +116,20 @@ class SequelizeError extends BaseError {
   constructor(exception) {
     super();
     this.exception = exception;
-    this.details = exception.errors ? exception.errors[0].message : exception.message;
+    this.details = exception.errors
+      ? exception.errors[0].message
+      : exception.message;
   }
 
   getError() {
     let error = BASE_ERRORS.INVALID_USER_INPUT;
     if (this.details) {
       error = { ...error, details: this.details };
-      if (!this.exception.errors) { [error.details, error.debug] = [error.debug, error.details]; }
+      if (!this.exception.errors) {
+        [error.details, error.debug] = [error.debug, error.details];
+      }
       error.details = {
-        message: error.details
+        message: error.details,
       };
     }
     return error;
@@ -155,7 +161,11 @@ class ResourceNotFoundError extends BaseError {
     let error = BASE_ERRORS.RESOURCE_NOT_FOUND_ERROR;
     if (this.details) {
       error = { ...error, details: this.details };
-    } else error = { ...error, details: { message: BASE_ERRORS.RESOURCE_NOT_FOUND_ERROR.debug } };
+    } else
+      error = {
+        ...error,
+        details: { message: BASE_ERRORS.RESOURCE_NOT_FOUND_ERROR.debug },
+      };
     return error;
   }
 }
@@ -205,7 +215,6 @@ class UnavailableForLegalReasons extends BaseError {
   }
 }
 
-
 class BadRequest extends BaseError {
   constructor(details) {
     super();
@@ -250,5 +259,5 @@ module.exports = {
   AccessDeniedError,
   SequelizeError,
   ServiceNotAvailableError,
-  SomethingWentWrong
+  SomethingWentWrong,
 };

@@ -3,11 +3,11 @@
  * */
 require("dotenv-safe").config();
 const Koa = require("koa");
-const mongoose = require("mongoose");
+
 const serve = require("koa-static");
 const restify = require("./middlewares/index");
 const { App } = require("./modules/initializators");
-const { serverConfig, mongooseConfig } = require("./config");
+const { serverConfig } = require("./config");
 const verifyCorsOrigin = require("./utils/verifyCorsOrigin");
 
 // application instances
@@ -42,7 +42,7 @@ require("./routes")(app);
  * ############## RUN SERVER ##############
  */
 const { port } = serverConfig;
-const { host } = mongooseConfig;
+
 /*
 mongoose.Promise = global.Promise;
 mongoose.connect(host, { useMongoClient: true });

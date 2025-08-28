@@ -1,3 +1,3 @@
-const ParamsValidator = require('./ParamsValidator');
+const ParamsValidator = require("./ParamsValidator");
 
 module.exports = new ParamsValidator();

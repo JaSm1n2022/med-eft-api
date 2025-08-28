@@ -1,8 +1,11 @@
 /* eslint-disable no-param-reassign */
-const { SEQUELIZE_ERRORS, JWT_ERRORS } = require('../exceptions/constants');
+const { SEQUELIZE_ERRORS, JWT_ERRORS } = require("../exceptions/constants");
 const {
-  SequelizeError, BaseError, InternalServerError, AuthenticationError
-} = require('../exceptions');
+  SequelizeError,
+  BaseError,
+  InternalServerError,
+  AuthenticationError,
+} = require("../exceptions");
 
 function normalizeError(exception) {
   if (SEQUELIZE_ERRORS[exception.name]) {

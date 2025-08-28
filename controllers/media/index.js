@@ -1,6 +1,5 @@
-const MediaController = require('./Media/MediaController');
-
+const MediaController = require("./Media/MediaController");
 
 module.exports = {
-  MediaController
+  MediaController,
 };

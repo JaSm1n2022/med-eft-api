@@ -1,5 +1,5 @@
-const globalAuth = require('./authenticate');
+const globalAuth = require("./authenticate");
 
 module.exports = {
-  globalAuth
+  globalAuth,
 };

@@ -1,15 +1,17 @@
-const { map } = require("bluebird");
+/* eslint-disable no-param-reassign */
+/* eslint-disable no-restricted-syntax */
 const Constant = require("./constants");
+
 exports.keepLoop = (data) => {
+  // eslint-disable-next-line no-plusplus
   for (let i = 0; i < data.length; i++) {
     const code = data[i].charCodeAt(0);
-    if (code === 32) {
-    } else {
+    if (code !== 32) {
       return data.substring(i, data.length);
     }
   }
+  return data;
 };
-
 exports.getEobCode = (data) => {
   const i = data.indexOf("EOB CODE DESCRIPTIONS");
   const leftData = data.substring(i, data.length);
@@ -29,37 +31,38 @@ exports.getEobCode = (data) => {
      console.log('[x]', x, report[x], report[x].charCodeAt(0));
    }
    */
-  let code = { pos: 64, len: 12, nxt: 93 };
-  let desc = { pos: 76, len: 77, nxt: 93 };
-  currentLength = 128;
+  const code = { pos: 64, len: 12, nxt: 93 };
+  const desc = { pos: 76, len: 77, nxt: 93 };
+  let currentLength = 128;
   const memArray = [];
   while (report.length > currentLength) {
     memArray.push(report.substring(code.pos, desc.pos + desc.len));
-    code.pos = code.pos + code.nxt;
-    desc.pos = desc.pos + desc.nxt;
+    code.pos += code.nxt;
+    desc.pos += desc.nxt;
 
-    currentLength = currentLength + 140;
+    currentLength += 140;
   }
-  //console.log('report',report);
+  // console.log('report',report);
 };
 exports.getMedicaidMemberDenied = (data) => {
   const i = data.indexOf("PROFESSIONAL SERVICES CLAIMS DENIED");
   const leftData = data.substring(i, data.length);
   const xLeft = leftData.indexOf("TOTAL PROFESSIONAL SERVICE CLAIMS DENIED:");
-  //start from Member Name
-
+  // start from Member Name
+  let service; // 96
+  let modifierCd;
+  let srvDateFrom;
+  let srvDateTo;
+  let detail;
+  let billedAmt;
+  let currentLength;
   let report = data.substring(i, i + xLeft);
   const memberNbr = report.indexOf("--ICN--");
   report = report.substring(memberNbr, xLeft);
 
   const memberData = report.split("--ICN--");
-  let memCnt = 0;
-  for (const w of memberData) {
-    if (w.trim()) {
-      memCnt = memCnt + 1;
-    }
-  }
-  let serviceInfo = [];
+
+  const serviceInfo = [];
   for (const w of memberData) {
     if (w.trim().length > 0) {
       const memberStart = w.substring(
@@ -72,9 +75,7 @@ exports.getMedicaidMemberDenied = (data) => {
         memberStart.length
       );
       const isProcCdSplit =
-        memberStart.indexOf("PROC CD") !== memberStart.lastIndexOf("PROC CD")
-          ? true
-          : false;
+        memberStart.indexOf("PROC CD") !== memberStart.lastIndexOf("PROC CD");
 
       let iReport = procCd.indexOf("1REPORT:");
       if (iReport === -1) {
@@ -84,14 +85,14 @@ exports.getMedicaidMemberDenied = (data) => {
       if (iReport !== -1) {
         procCd = procCd.substring(0, iReport);
       }
-      let f = procCd.replace(/\\n/g, "");
-      let service = { pos: 96, len: 9, nxt: 268 }; //96
-      let modifierCd = { pos: 103, len: 4, nxt: 268 }; //103
-      let srvDateFrom = { pos: 128, len: 7, nxt: 268 }; //128
-      let srvDateTo = { pos: 135, len: 7, nxt: 268 }; //135
-      let detail = { pos: 178, len: 14, nxt: 268 }; //178
-      let billedAmt = { pos: 299, len: 60, nxt: 268 }; //299
-      let currentLength = 359;
+      const f = procCd.replace(/\\n/g, "");
+      service = { pos: 96, len: 9, nxt: 268 }; // 96
+      modifierCd = { pos: 103, len: 4, nxt: 268 }; // 103
+      srvDateFrom = { pos: 128, len: 7, nxt: 268 }; // 128
+      srvDateTo = { pos: 135, len: 7, nxt: 268 }; // 135
+      detail = { pos: 178, len: 14, nxt: 268 }; // 178
+      billedAmt = { pos: 299, len: 60, nxt: 268 }; // 299
+      currentLength = 359;
       let cnt = 1;
       while (f.length > currentLength) {
         const srvCode = f.substring(service.pos, service.pos + srvDateFrom.len);
@@ -113,9 +114,9 @@ exports.getMedicaidMemberDenied = (data) => {
         const svInfo = [];
         if (srvDetailArray && srvDetailArray.length) {
           for (const sv of srvDetailArray) {
-            const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+            const d = Constant.EOB_CODES.filter((f1) => f1.code === sv);
             if (d && d.length) {
-              svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+              svInfo.push(`(${d[0].code}) ${d[0].desc}`);
             }
           }
         }
@@ -134,24 +135,24 @@ exports.getMedicaidMemberDenied = (data) => {
           svDescription: svInfo,
           srvcModifierCd: modifier.trim(),
         });
-        cnt = cnt + 1;
+        cnt += 1;
         currentLength = billedAmt.pos + billedAmt.nxt;
-        service.pos = service.pos + service.nxt;
-        srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-        srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-        detail.pos = detail.pos + detail.nxt;
-        modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-        billedAmt.pos = billedAmt.pos + billedAmt.nxt;
+        service.pos += service.nxt;
+        srvDateFrom.pos += srvDateFrom.nxt;
+        srvDateTo.pos += srvDateTo.nxt;
+        detail.pos += detail.nxt;
+        modifierCd.pos += modifierCd.nxt;
+        billedAmt.pos += billedAmt.nxt;
       }
 
       if (isProcCdSplit) {
-        let service = { pos: 96, len: 9, nxt: 268 }; //96
-        let modifierCd = { pos: 103, len: 4, nxt: 268 }; //103
-        let srvDateFrom = { pos: 128, len: 7, nxt: 268 }; //128
-        let srvDateTo = { pos: 135, len: 7, nxt: 268 }; //135
-        let detail = { pos: 178, len: 14, nxt: 268 }; //178
-        let billedAmt = { pos: 299, len: 60, nxt: 268 }; //299
-        let currentLength = 359;
+        service = { pos: 96, len: 9, nxt: 268 }; // 96
+        modifierCd = { pos: 103, len: 4, nxt: 268 }; // 103
+        srvDateFrom = { pos: 128, len: 7, nxt: 268 }; // 128
+        srvDateTo = { pos: 135, len: 7, nxt: 268 }; // 135
+        detail = { pos: 178, len: 14, nxt: 268 }; // 178
+        billedAmt = { pos: 299, len: 60, nxt: 268 }; // 299
+        currentLength = 359;
         const lastProc = w.lastIndexOf("PROC CD");
         const rem = w.substring(lastProc, w.length);
 
@@ -182,10 +183,11 @@ exports.getMedicaidMemberDenied = (data) => {
             : [];
           const svInfo = [];
           if (srvDetailArray && srvDetailArray.length) {
+            // eslint-disable-next-line no-restricted-syntax
             for (const sv of srvDetailArray) {
-              const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+              const d = Constant.EOB_CODES.filter((f2) => f2.code === sv);
               if (d && d.length) {
-                svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+                svInfo.push(`(${d[0].code}) ${d[0].desc}`);
               }
             }
           }
@@ -204,14 +206,14 @@ exports.getMedicaidMemberDenied = (data) => {
             svDescription: svInfo,
             srvcModifierCd: modifier.trim(),
           });
-          cnt = cnt + 1;
+          cnt += 1;
           currentLength = billedAmt.pos + billedAmt.nxt;
-          service.pos = service.pos + service.nxt;
-          srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-          srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-          detail.pos = detail.pos + detail.nxt;
-          modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-          billedAmt.pos = billedAmt.pos + billedAmt.nxt;
+          service.pos += service.nxt;
+          srvDateFrom.pos += srvDateFrom.nxt;
+          srvDateTo.pos += srvDateTo.nxt;
+          detail.pos += detail.nxt;
+          modifierCd.pos += modifierCd.nxt;
+          billedAmt.pos += billedAmt.nxt;
         }
       }
     }
@@ -221,25 +223,17 @@ exports.getMedicaidMemberDenied = (data) => {
 
 exports.getAdjustment = (data) => {
   const i = data.indexOf("PROFESSIONAL SERVICES CLAIM ADJUSTMENTS");
-  let serviceInfo = [];
+  const serviceInfo = [];
   if (i !== -1) {
     const leftData = data.substring(i, data.length);
     const xLeft = leftData.indexOf("TOTAL NO. ADJ:");
-    //start from Member Name
+    // start from Member Name
 
     let report = data.substring(i, i + xLeft);
     const memberNbr = report.indexOf("--ICN--");
     report = report.substring(memberNbr, xLeft);
 
     const memberData = report.split("--ICN--");
-    let procCdSplit = [];
-
-    let memCnt = 0;
-    for (const w of memberData) {
-      if (w.trim()) {
-        memCnt = memCnt + 1;
-      }
-    }
 
     for (const w of memberData) {
       if (w.trim().length > 0) {
@@ -252,10 +246,8 @@ exports.getAdjustment = (data) => {
           memberStart.indexOf("PROC CD"),
           memberStart.length
         );
-        isProcCdSplit =
-          memberStart.indexOf("PROC CD") !== memberStart.lastIndexOf("PROC CD")
-            ? true
-            : false;
+        const isProcCdSplit =
+          memberStart.indexOf("PROC CD") !== memberStart.lastIndexOf("PROC CD");
 
         let iReport = procCd.indexOf("1REPORT:");
         if (iReport === -1) {
@@ -265,7 +257,7 @@ exports.getAdjustment = (data) => {
         if (iReport !== -1) {
           procCd = procCd.substring(0, iReport);
         }
-        let f = procCd.replace(/\\n/g, "");
+        const f = procCd.replace(/\\n/g, "");
         console.log("[*** f ***[", f);
         /*
       if(nameInfo.indexOf('ELIZABETH CALLAHAN') !== -1) {
@@ -274,13 +266,13 @@ exports.getAdjustment = (data) => {
         }
       }
       */
-        let service = { pos: 98, len: 7, nxt: 272 }; //96
-        let modifierCd = { pos: 105, len: 13, nxt: 272 }; //103
-        let srvDateFrom = { pos: 118, len: 7, nxt: 272 }; //128
-        let srvDateTo = { pos: 125, len: 7, nxt: 272 }; //135
-        let detail = ""; //{ pos: 178, len: 14, nxt: 272 };//178
-        let billedAmt = { pos: 285, len: 13, nxt: 272 }; //299
-        let paidAmt = { pos: 298, len: 13, nxt: 272 }; //299
+        let service = { pos: 98, len: 7, nxt: 272 }; // 96
+        let modifierCd = { pos: 105, len: 13, nxt: 272 }; // 103
+        let srvDateFrom = { pos: 118, len: 7, nxt: 272 }; // 128
+        let srvDateTo = { pos: 125, len: 7, nxt: 272 }; // 135
+        let detail = ""; // { pos: 178, len: 14, nxt: 272 };//178
+        let billedAmt = { pos: 285, len: 13, nxt: 272 }; // 299
+        let paidAmt = { pos: 298, len: 13, nxt: 272 }; // 299
         let currentLength = 312;
         let cnt = 1;
         let additionalPayment = "";
@@ -330,9 +322,9 @@ exports.getAdjustment = (data) => {
           const svInfo = [];
           if (srvDetailArray && srvDetailArray.length) {
             for (const sv of srvDetailArray) {
-              const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+              const d = Constant.EOB_CODES.filter((f3) => f3.code === sv);
               if (d && d.length) {
-                svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+                svInfo.push(`(${d[0].code}) ${d[0].desc}`);
               }
             }
           }
@@ -352,28 +344,28 @@ exports.getAdjustment = (data) => {
               srvcPaidAmt: srvPaid.replace(/ /g, ""),
               svDescription: svInfo,
               srvcModifierCd: modifier.trim(),
-              additionalPayment: additionalPayment,
+              additionalPayment,
             });
           }
-          cnt = cnt + 1;
+          cnt += 1;
           currentLength = paidAmt.pos + paidAmt.nxt;
-          service.pos = service.pos + service.nxt;
-          srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-          srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-          detail.pos = detail.pos + detail.nxt;
-          modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-          billedAmt.pos = billedAmt.pos + billedAmt.nxt;
-          paidAmt.pos = paidAmt.pos + paidAmt.nxt;
+          service.pos += service.nxt;
+          srvDateFrom.pos += srvDateFrom.nxt;
+          srvDateTo.pos += srvDateTo.nxt;
+          detail.pos += detail.nxt;
+          modifierCd.pos += modifierCd.nxt;
+          billedAmt.pos += billedAmt.nxt;
+          paidAmt.pos += paidAmt.nxt;
         }
 
         if (isProcCdSplit) {
-          service = { pos: 98, len: 7, nxt: 272 }; //96
-          modifierCd = { pos: 105, len: 13, nxt: 272 }; //103
-          srvDateFrom = { pos: 118, len: 7, nxt: 272 }; //128
-          srvDateTo = { pos: 125, len: 7, nxt: 272 }; //135
-          detail = ""; //{ pos: 178, len: 14, nxt: 272 };//178
-          billedAmt = { pos: 285, len: 13, nxt: 272 }; //299
-          paidAmt = { pos: 298, len: 13, nxt: 272 }; //299
+          service = { pos: 98, len: 7, nxt: 272 }; // 96
+          modifierCd = { pos: 105, len: 13, nxt: 272 }; // 103
+          srvDateFrom = { pos: 118, len: 7, nxt: 272 }; // 128
+          srvDateTo = { pos: 125, len: 7, nxt: 272 }; // 135
+          detail = ""; // { pos: 178, len: 14, nxt: 272 };//178
+          billedAmt = { pos: 285, len: 13, nxt: 272 }; // 299
+          paidAmt = { pos: 298, len: 13, nxt: 272 }; // 299
           currentLength = 312;
           const lastProc = w.lastIndexOf("PROC CD");
           const rem = w.substring(lastProc, w.length);
@@ -425,9 +417,9 @@ exports.getAdjustment = (data) => {
             const svInfo = [];
             if (srvDetailArray && srvDetailArray.length) {
               for (const sv of srvDetailArray) {
-                const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+                const d = Constant.EOB_CODES.filter((f4) => f4.code === sv);
                 if (d && d.length) {
-                  svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+                  svInfo.push(`(${d[0].code}) ${d[0].desc}`);
                 }
               }
             }
@@ -447,18 +439,18 @@ exports.getAdjustment = (data) => {
               srvcPaidAmt: srvPaid.replace(/ /g, ""),
               svDescription: svInfo,
               srvcModifierCd: modifier.trim(),
-              additionalPayment: additionalPayment,
+              additionalPayment,
             });
 
-            cnt = cnt + 1;
+            cnt += 1;
             currentLength = paidAmt.pos + paidAmt.nxt;
-            service.pos = service.pos + service.nxt;
-            srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-            srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-            detail.pos = detail.pos + detail.nxt;
-            modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-            billedAmt.pos = billedAmt.pos + billedAmt.nxt;
-            paidAmt.pos = paidAmt.pos + paidAmt.nxt;
+            service.pos += service.nxt;
+            srvDateFrom.pos += srvDateFrom.nxt;
+            srvDateTo.pos += srvDateTo.nxt;
+            detail.pos += detail.nxt;
+            modifierCd.pos += modifierCd.nxt;
+            billedAmt.pos += billedAmt.nxt;
+            paidAmt.pos += paidAmt.nxt;
           }
         }
       }
@@ -471,22 +463,15 @@ exports.getMedicaidMemberPaid = (data) => {
   const i = data.indexOf("PROFESSIONAL SERVICES CLAIMS PAID");
   const leftData = data.substring(i, data.length);
   const xLeft = leftData.indexOf("TOTAL PROFESSIONAL SERVICE CLAIMS PAID:");
-  //start from Member Name
+  // start from Member Name
 
   let report = data.substring(i, i + xLeft);
   const memberNbr = report.indexOf("--ICN--");
   report = report.substring(memberNbr, xLeft);
 
   const memberData = report.split("--ICN--");
-  let procCdSplit = [];
 
-  let memCnt = 0;
-  for (const w of memberData) {
-    if (w.trim()) {
-      memCnt = memCnt + 1;
-    }
-  }
-  let serviceInfo = [];
+  const serviceInfo = [];
   for (const w of memberData) {
     if (w.trim().length > 0) {
       const memberStart = w.substring(
@@ -498,10 +483,8 @@ exports.getMedicaidMemberPaid = (data) => {
         memberStart.indexOf("PROC CD"),
         memberStart.length
       );
-      isProcCdSplit =
-        memberStart.indexOf("PROC CD") !== memberStart.lastIndexOf("PROC CD")
-          ? true
-          : false;
+      const isProcCdSplit =
+        memberStart.indexOf("PROC CD") !== memberStart.lastIndexOf("PROC CD");
 
       let iReport = procCd.indexOf("1REPORT:");
       if (iReport === -1) {
@@ -511,7 +494,7 @@ exports.getMedicaidMemberPaid = (data) => {
       if (iReport !== -1) {
         procCd = procCd.substring(0, iReport);
       }
-      let f = procCd.replace(/\\n/g, "");
+      const f = procCd.replace(/\\n/g, "");
       /*
       if(nameInfo.indexOf('ELIZABETH CALLAHAN') !== -1) {
         for(let ii = 0;ii < f.length; ii++) {
@@ -519,13 +502,13 @@ exports.getMedicaidMemberPaid = (data) => {
         }
       }
       */
-      let service = { pos: 98, len: 7, nxt: 272 }; //96
-      let modifierCd = { pos: 105, len: 13, nxt: 272 }; //103
-      let srvDateFrom = { pos: 118, len: 7, nxt: 272 }; //128
-      let srvDateTo = { pos: 125, len: 7, nxt: 272 }; //135
-      let detail = { pos: 180, len: 14, nxt: 272 }; //178
-      let billedAmt = { pos: 285, len: 13, nxt: 272 }; //299
-      let paidAmt = { pos: 298, len: 13, nxt: 272 }; //299
+      let service = { pos: 98, len: 7, nxt: 272 }; // 96
+      let modifierCd = { pos: 105, len: 13, nxt: 272 }; // 103
+      let srvDateFrom = { pos: 118, len: 7, nxt: 272 }; // 128
+      let srvDateTo = { pos: 125, len: 7, nxt: 272 }; // 135
+      let detail = { pos: 180, len: 14, nxt: 272 }; // 178
+      let billedAmt = { pos: 285, len: 13, nxt: 272 }; // 299
+      let paidAmt = { pos: 298, len: 13, nxt: 272 }; // 299
       let currentLength = 312;
       let cnt = 1;
       while (f.length > currentLength) {
@@ -550,9 +533,9 @@ exports.getMedicaidMemberPaid = (data) => {
         const svInfo = [];
         if (srvDetailArray && srvDetailArray.length) {
           for (const sv of srvDetailArray) {
-            const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+            const d = Constant.EOB_CODES.filter((f6) => f6.code === sv);
             if (d && d.length) {
-              svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+              svInfo.push(`(${d[0].code}) ${d[0].desc}`);
             }
           }
         }
@@ -573,25 +556,25 @@ exports.getMedicaidMemberPaid = (data) => {
           srvcModifierCd: modifier.trim(),
         });
 
-        cnt = cnt + 1;
+        cnt += 1;
         currentLength = paidAmt.pos + paidAmt.nxt;
-        service.pos = service.pos + service.nxt;
-        srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-        srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-        detail.pos = detail.pos + detail.nxt;
-        modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-        billedAmt.pos = billedAmt.pos + billedAmt.nxt;
-        paidAmt.pos = paidAmt.pos + paidAmt.nxt;
+        service.pos += service.nxt;
+        srvDateFrom.pos += srvDateFrom.nxt;
+        srvDateTo.pos += srvDateTo.nxt;
+        detail.pos += detail.nxt;
+        modifierCd.pos += modifierCd.nxt;
+        billedAmt.pos += billedAmt.nxt;
+        paidAmt.pos += paidAmt.nxt;
       }
 
       if (isProcCdSplit) {
-        service = { pos: 98, len: 7, nxt: 272 }; //96
-        modifierCd = { pos: 105, len: 13, nxt: 272 }; //103
-        srvDateFrom = { pos: 118, len: 7, nxt: 272 }; //128
-        srvDateTo = { pos: 125, len: 7, nxt: 272 }; //135
-        detail = { pos: 180, len: 14, nxt: 272 }; //178
-        billedAmt = { pos: 285, len: 13, nxt: 272 }; //299
-        paidAmt = { pos: 298, len: 13, nxt: 272 }; //299
+        service = { pos: 98, len: 7, nxt: 272 }; // 96
+        modifierCd = { pos: 105, len: 13, nxt: 272 }; // 103
+        srvDateFrom = { pos: 118, len: 7, nxt: 272 }; // 128
+        srvDateTo = { pos: 125, len: 7, nxt: 272 }; // 135
+        detail = { pos: 180, len: 14, nxt: 272 }; // 178
+        billedAmt = { pos: 285, len: 13, nxt: 272 }; // 299
+        paidAmt = { pos: 298, len: 13, nxt: 272 }; // 299
         currentLength = 312;
         const lastProc = w.lastIndexOf("PROC CD");
         const rem = w.substring(lastProc, w.length);
@@ -626,9 +609,9 @@ exports.getMedicaidMemberPaid = (data) => {
           const svInfo = [];
           if (srvDetailArray && srvDetailArray.length) {
             for (const sv of srvDetailArray) {
-              const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+              const d = Constant.EOB_CODES.filter((f7) => f7.code === sv);
               if (d && d.length) {
-                svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+                svInfo.push(`(${d[0].code}) ${d[0].desc}`);
               }
             }
           }
@@ -649,15 +632,15 @@ exports.getMedicaidMemberPaid = (data) => {
             srvcModifierCd: modifier.trim(),
           });
 
-          cnt = cnt + 1;
+          cnt += 1;
           currentLength = paidAmt.pos + paidAmt.nxt;
-          service.pos = service.pos + service.nxt;
-          srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-          srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-          detail.pos = detail.pos + detail.nxt;
-          modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-          billedAmt.pos = billedAmt.pos + billedAmt.nxt;
-          paidAmt.pos = paidAmt.pos + paidAmt.nxt;
+          service.pos += service.nxt;
+          srvDateFrom.pos += srvDateFrom.nxt;
+          srvDateTo.pos += srvDateTo.nxt;
+          detail.pos += detail.nxt;
+          modifierCd.pos += modifierCd.nxt;
+          billedAmt.pos += billedAmt.nxt;
+          paidAmt.pos += paidAmt.nxt;
         }
       }
     }
@@ -668,11 +651,11 @@ exports.getRemittanceSummary = (data) => {
   const i = data.indexOf("CRA-SUMM-R");
   const leftData = data.substring(i, data.length);
   const xLeft = leftData.indexOf("THIS AMOUNT REPRESENTS THE BILLED AMOUNT");
-  //start from Member Name
+  // start from Member Name
 
   const report = data.substring(i, i + xLeft);
   console.log("[REPORT]", report);
-  //claim paid
+  // claim paid
   const claimsPaidReportI = report.indexOf("CLAIMS PAID");
   const claimsCurrentNumber = report
     .substring(claimsPaidReportI + 21, claimsPaidReportI + 45)
@@ -680,7 +663,7 @@ exports.getRemittanceSummary = (data) => {
   const claimsCurrentAmount = report
     .substring(claimsPaidReportI + 50, claimsPaidReportI + 65)
     .replace(/ /g, "");
-  //adjustment
+  // adjustment
   const claimAdjustmentI = report.indexOf("CLAIM ADJUSTMENTS");
   const claimsAdjustmentsNumber = report
     .substring(claimAdjustmentI + 21, claimAdjustmentI + 45)
@@ -697,7 +680,7 @@ exports.getRemittanceSummary = (data) => {
   const totalClaimsPaymentAmount = report
     .substring(totalClaimsPaymentI + 50, totalClaimsPaymentI + 65)
     .replace(/ /g, "");
-  //claims denied
+  // claims denied
   const totalClaimsDeniedI = report.indexOf("CLAIMS DENIED");
   const totalClaimsDeniedNumber = report
     .substring(totalClaimsDeniedI + 21, totalClaimsDeniedI + 45)
@@ -705,7 +688,7 @@ exports.getRemittanceSummary = (data) => {
   const totalClaimsDeniedAmount = report
     .substring(totalClaimsDeniedI + 50, totalClaimsDeniedI + 65)
     .replace(/ /g, "");
-  //Claims payments
+  // Claims payments
   const totalPaymentsI = report.indexOf("PAYMENTS:");
   const totalClaimAdjPaymentI = report.indexOf("CLAIM ADJUSTMENT PAYOUT");
   const claimsPaymentData = report.substring(
@@ -718,12 +701,12 @@ exports.getRemittanceSummary = (data) => {
     .substring(totalClaimsPaymentsI + 50, totalClaimsPaymentsI + 65)
     .replace(/ /g, "");
   console.log("[]", totalClaimsPaymentsI);
-  //Claim adjustment payout
-  //const totalClaimAdjPaymentI = report.indexOf("CLAIM ADJUSTMENT PAYOUT");
+  // Claim adjustment payout
+  // const totalClaimAdjPaymentI = report.indexOf("CLAIM ADJUSTMENT PAYOUT");
   const totalClaimsAdjPaymentsAmount = report
     .substring(totalClaimAdjPaymentI + 50, totalClaimAdjPaymentI + 65)
     .replace(/ /g, "");
-  //Claim adjustment payout
+  // Claim adjustment payout
   const totalClaimAdjFromCurrentCyclePaymentI = report.indexOf(
     "ADJUSTMENTS FROM CURRENT CYCLE"
   );
@@ -785,10 +768,9 @@ exports.formatMedicareDateOfService = (data, fmt) => {
   if (fmt === "from") {
     const temp = data.replace(/ /g, "");
     return temp.substring(0, 4) + temp.substring(8, 10);
-  } else {
-    const temp = data.replace(/ /g, "");
-    return temp.substring(4, temp.length);
   }
+  const temp = data.replace(/ /g, "");
+  return temp.substring(4, temp.length);
 };
 exports.getMedicarePayments = (data) => {
   const serviceMap = new Map();
@@ -800,8 +782,8 @@ exports.getMedicarePayments = (data) => {
     "[CAN I SEE CLIAM INFORMATION",
     summaryData.indexOf("CLAIM INFORMATION")
   );
-  //console.log('[summary data],',summaryData.length);
-  //console.log('preview summary data]', summaryData);
+  // console.log('[summary data],',summaryData.length);
+  // console.log('preview summary data]', summaryData);
 
   const nameArray = [];
   let summaryDataInfoTxt =
@@ -826,26 +808,26 @@ exports.getMedicarePayments = (data) => {
         : "______";
   }
   const finalData = [];
-  nameArray.forEach((n, index) => {
+  nameArray.forEach((n) => {
     if (n.indexOf("NAME") !== -1) {
       //  console.log('[ *** name ***]', index, n);
       //  console.log('[substrin]',n.substring(262,265));
       console.log("[name]", n);
 
       let patientName = "";
-      let serviceName = "";
+
       let serviceFrom = "";
       let serviceTo = "";
       let dateOfService = "";
       let serviceCode = "";
       let modifier = "";
-      let amtBilled = undefined;
-      let amtAllowed = undefined;
-      let amtDeduct = undefined;
-      let coinsurance = undefined;
-      let grp = undefined;
-      let net = undefined;
-      let rem = undefined;
+      let amtBilled;
+      let amtAllowed;
+      let amtDeduct;
+      let coinsurance;
+      let grp;
+      let net;
+      let rem;
       let remDesc = "";
 
       if (n.substring(393, 396).indexOf("REM") !== -1) {
@@ -944,7 +926,7 @@ exports.getMedicarePayments = (data) => {
             ).desc
           : "";
       }
-      //});
+      // });
       /*
       console.log('[NAME]', n.substring(5, 30));
       console.log('[Date Service]', n.substring(142, 153));
@@ -976,7 +958,7 @@ exports.getMedicarePayments = (data) => {
         rem,
         remDesc,
       });
-      const tempService = (serviceCode + " " + modifier).trim();
+      const tempService = `${serviceCode} ${modifier}`.trim();
       if (serviceMap.get(tempService)) {
         const cntService = serviceMap.get(tempService) || 0;
         serviceMap.set(tempService, cntService + 1);
@@ -984,10 +966,10 @@ exports.getMedicarePayments = (data) => {
         serviceMap.set(tempService, 1);
       }
       // for (let x = 0; x < n.length; x++) {
-      //console.log('[i/charcode]',x,n[x].charCodeAt(0),n[x]);
-      //console.log('[NAME]',n.substring())
+      // console.log('[i/charcode]',x,n[x].charCodeAt(0),n[x]);
+      // console.log('[NAME]',n.substring())
       //
-      //}
+      // }
     }
   });
 
@@ -1002,9 +984,9 @@ exports.getMedicareTotalRemittance = (data) => {
   const xLeft = data.indexOf("GLOSSARY");
   const summaryData = data.substring(i, xLeft);
   // console.log('[summary Data]',summaryData);
-  //for (let x = 0; x < summaryData.length; x++) {
+  // for (let x = 0; x < summaryData.length; x++) {
   // console.log('[i/charcode]',x,summaryData[x].charCodeAt(0),summaryData[x]);
-  //}
+  // }
   const numberOfClaims = summaryData.substring(271, 276).replace(/ /g, "");
   const billedAmt = summaryData.substring(277, 289).replace(/ /g, "");
   const allowedAmt = summaryData.substring(290, 302).replace(/ /g, "");
@@ -1046,20 +1028,15 @@ exports.getMedicareMemberDenied = (data) => {
   const xLeft = leftData.indexOf(
     "TOTAL MEDICARE CROSSOVER PROFESSIONAL SERVICE CLAIMS DENIED:"
   );
-  //start from Member Name
+  // start from Member Name
 
   let report = data.substring(i, i + xLeft);
   const memberNbr = report.indexOf("--ICN--");
   report = report.substring(memberNbr, xLeft);
 
   const memberData = report.split("--ICN--");
-  let memCnt = 0;
-  for (const w of memberData) {
-    if (w.trim()) {
-      memCnt = memCnt + 1;
-    }
-  }
-  let serviceInfo = [];
+
+  const serviceInfo = [];
   for (const w of memberData) {
     if (w.trim().length > 0) {
       const memberStart = w.substring(
@@ -1087,9 +1064,7 @@ exports.getMedicareMemberDenied = (data) => {
         memberStart.length
       );
       const isProcCdSplit =
-        memberStart.indexOf("REV CD") !== memberStart.lastIndexOf("REV CD")
-          ? true
-          : false;
+        memberStart.indexOf("REV CD") !== memberStart.lastIndexOf("REV CD");
 
       let iReport = procCd.indexOf("1REPORT:");
       if (iReport === -1) {
@@ -1098,14 +1073,14 @@ exports.getMedicareMemberDenied = (data) => {
       if (iReport !== -1) {
         procCd = procCd.substring(0, iReport);
       }
-      let f = procCd.replace(/\\n/g, "");
+      const f = procCd.replace(/\\n/g, "");
 
-      let service = { pos: 106, len: 9, nxt: 273 }; //96
-      let modifierCd = { pos: 113, len: 4, nxt: 273 }; //103
-      let srvDateFrom = { pos: 127, len: 7, nxt: 273 }; //128
-      let srvDateTo = { pos: 134, len: 7, nxt: 273 }; //135
-      let detail = { pos: 184, len: 13, nxt: 273 }; //178
-      let billedAmt = { pos: 305, len: 60, nxt: 273 }; //299
+      let service = { pos: 106, len: 9, nxt: 273 }; // 96
+      let modifierCd = { pos: 113, len: 4, nxt: 273 }; // 103
+      let srvDateFrom = { pos: 127, len: 7, nxt: 273 }; // 128
+      let srvDateTo = { pos: 134, len: 7, nxt: 273 }; // 135
+      let detail = { pos: 184, len: 13, nxt: 273 }; // 178
+      let billedAmt = { pos: 305, len: 60, nxt: 273 }; // 299
       let currentLength = 365;
       let cnt = 1;
       while (f.length > currentLength) {
@@ -1120,17 +1095,19 @@ exports.getMedicareMemberDenied = (data) => {
         );
         const srvTo = f.substring(srvDateTo.pos, srvDateTo.pos + srvDateTo.len);
         const srvDetail = f.substring(detail.pos, detail.pos + detail.len);
+        /*
         const srvBilled = f.substring(
           billedAmt.pos,
           billedAmt.pos + billedAmt.len
         );
+        */
         const srvDetailArray = srvDetail ? srvDetail.toString().split(" ") : [];
         const svInfo = [];
         if (srvDetailArray && srvDetailArray.length) {
           for (const sv of srvDetailArray) {
-            const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+            const d = Constant.EOB_CODES.filter((f10) => f10.code === sv);
             if (d && d.length) {
-              svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+              svInfo.push(`(${d[0].code}) ${d[0].desc}`);
             }
           }
         }
@@ -1149,22 +1126,22 @@ exports.getMedicareMemberDenied = (data) => {
           svDescription: svInfo,
           srvcModifierCd: modifier.trim(),
         });
-        cnt = cnt + 1;
+        cnt += 1;
         currentLength = billedAmt.pos + billedAmt.nxt;
-        service.pos = service.pos + service.nxt;
-        srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-        srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-        detail.pos = detail.pos + detail.nxt;
-        modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-        billedAmt.pos = billedAmt.pos + billedAmt.nxt;
+        service.pos += service.nxt;
+        srvDateFrom.pos += srvDateFrom.nxt;
+        srvDateTo.pos += srvDateTo.nxt;
+        detail.pos += detail.nxt;
+        modifierCd.pos += modifierCd.nxt;
+        billedAmt.pos += billedAmt.nxt;
       }
       if (isProcCdSplit) {
-        service = { pos: 106, len: 9, nxt: 273 }; //96
-        modifierCd = { pos: 113, len: 4, nxt: 273 }; //103
-        srvDateFrom = { pos: 127, len: 7, nxt: 273 }; //128
-        srvDateTo = { pos: 134, len: 7, nxt: 273 }; //135
-        detail = { pos: 184, len: 13, nxt: 273 }; //178
-        billedAmt = { pos: 305, len: 60, nxt: 273 }; //299
+        service = { pos: 106, len: 9, nxt: 273 }; // 96
+        modifierCd = { pos: 113, len: 4, nxt: 273 }; // 103
+        srvDateFrom = { pos: 127, len: 7, nxt: 273 }; // 128
+        srvDateTo = { pos: 134, len: 7, nxt: 273 }; // 135
+        detail = { pos: 184, len: 13, nxt: 273 }; // 178
+        billedAmt = { pos: 305, len: 60, nxt: 273 }; // 299
         currentLength = 365;
 
         const lastProc = w.lastIndexOf("REV CD");
@@ -1188,19 +1165,21 @@ exports.getMedicareMemberDenied = (data) => {
             srvDateTo.pos + srvDateTo.len
           );
           const srvDetail = rem.substring(detail.pos, detail.pos + detail.len);
+          /*
           const srvBilled = rem.substring(
             billedAmt.pos,
             billedAmt.pos + billedAmt.len
           );
+          */
           const srvDetailArray = srvDetail
             ? srvDetail.toString().split(" ")
             : [];
           const svInfo = [];
           if (srvDetailArray && srvDetailArray.length) {
             for (const sv of srvDetailArray) {
-              const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+              const d = Constant.EOB_CODES.filter((f8) => f8.code === sv);
               if (d && d.length) {
-                svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+                svInfo.push(`(${d[0].code}) ${d[0].desc}`);
               }
             }
           }
@@ -1219,14 +1198,14 @@ exports.getMedicareMemberDenied = (data) => {
             svDescription: svInfo,
             srvcModifierCd: modifier.trim(),
           });
-          cnt = cnt + 1;
+          cnt += 1;
           currentLength = billedAmt.pos + billedAmt.nxt;
-          service.pos = service.pos + service.nxt;
-          srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-          srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-          detail.pos = detail.pos + detail.nxt;
-          modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-          billedAmt.pos = billedAmt.pos + billedAmt.nxt;
+          service.pos += service.nxt;
+          srvDateFrom.pos += srvDateFrom.nxt;
+          srvDateTo.pos += srvDateTo.nxt;
+          detail.pos += detail.nxt;
+          modifierCd.pos += modifierCd.nxt;
+          billedAmt.pos += billedAmt.nxt;
         }
       }
     }
@@ -1240,20 +1219,15 @@ exports.getMedicareMemberPaid = (data) => {
   const xLeft = leftData.indexOf(
     "TOTAL MEDICARE CROSSOVER PROFESSIONAL SERVICE CLAIMS PAID:"
   );
-  //start from Member Name
+  // start from Member Name
 
   let report = data.substring(i, i + xLeft);
   const memberNbr = report.indexOf("--ICN--");
   report = report.substring(memberNbr, xLeft);
 
   const memberData = report.split("--ICN--");
-  let memCnt = 0;
-  for (const w of memberData) {
-    if (w.trim()) {
-      memCnt = memCnt + 1;
-    }
-  }
-  let serviceInfo = [];
+
+  const serviceInfo = [];
   for (const w of memberData) {
     if (w.trim().length > 0) {
       const memberStart = w.substring(
@@ -1274,16 +1248,14 @@ exports.getMedicareMemberPaid = (data) => {
           recMemberInit.push(cn);
         }
       }
-      const coInsAmount = recMemberInit[14];
+      // const coInsAmount = recMemberInit[14];
 
       let procCd = memberStart.substring(
         memberStart.indexOf("REV CD"),
         memberStart.length
       );
       const isProcCdSplit =
-        memberStart.indexOf("REV CD") !== memberStart.lastIndexOf("REV CD")
-          ? true
-          : false;
+        memberStart.indexOf("REV CD") !== memberStart.lastIndexOf("REV CD");
 
       let iReport = procCd.indexOf("1REPORT:");
       if (iReport === -1) {
@@ -1292,15 +1264,15 @@ exports.getMedicareMemberPaid = (data) => {
       if (iReport !== -1) {
         procCd = procCd.substring(0, iReport);
       }
-      let f = procCd.replace(/\\n/g, "");
+      const f = procCd.replace(/\\n/g, "");
 
-      let service = { pos: 106, len: 9, nxt: 273 }; //96
-      let modifierCd = { pos: 113, len: 4, nxt: 273 }; //103
-      let srvDateFrom = { pos: 127, len: 7, nxt: 273 }; //128
-      let srvDateTo = { pos: 134, len: 7, nxt: 273 }; //135
-      let detail = { pos: 184, len: 13, nxt: 273 }; //178
-      let billedAmt = { pos: 285, len: 13, nxt: 273 }; //299
-      let paidAmt = { pos: 299, len: 13, nxt: 273 }; //299
+      let service = { pos: 106, len: 9, nxt: 273 }; // 96
+      let modifierCd = { pos: 113, len: 4, nxt: 273 }; // 103
+      let srvDateFrom = { pos: 127, len: 7, nxt: 273 }; // 128
+      let srvDateTo = { pos: 134, len: 7, nxt: 273 }; // 135
+      let detail = { pos: 184, len: 13, nxt: 273 }; // 178
+      let billedAmt = { pos: 285, len: 13, nxt: 273 }; // 299
+      let paidAmt = { pos: 299, len: 13, nxt: 273 }; // 299
       let currentLength = 312;
       let cnt = 1;
       while (f.length > currentLength) {
@@ -1325,9 +1297,9 @@ exports.getMedicareMemberPaid = (data) => {
         const svInfo = [];
         if (srvDetailArray && srvDetailArray.length) {
           for (const sv of srvDetailArray) {
-            const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+            const d = Constant.EOB_CODES.filter((f11) => f11.code === sv);
             if (d && d.length) {
-              svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+              svInfo.push(`(${d[0].code}) ${d[0].desc}`);
             }
           }
         }
@@ -1347,24 +1319,24 @@ exports.getMedicareMemberPaid = (data) => {
           svDescription: svInfo,
           srvcModifierCd: modifier.trim(),
         });
-        cnt = cnt + 1;
+        cnt += 1;
         currentLength = paidAmt.pos + paidAmt.nxt;
-        service.pos = service.pos + service.nxt;
-        srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-        srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-        detail.pos = detail.pos + detail.nxt;
-        modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-        billedAmt.pos = billedAmt.pos + billedAmt.nxt;
-        paidAmt.pos = paidAmt.pos + paidAmt.nxt;
+        service.pos += service.nxt;
+        srvDateFrom.pos += srvDateFrom.nxt;
+        srvDateTo.pos += srvDateTo.nxt;
+        detail.pos += detail.nxt;
+        modifierCd.pos += modifierCd.nxt;
+        billedAmt.pos += billedAmt.nxt;
+        paidAmt.pos += paidAmt.nxt;
       }
       if (isProcCdSplit) {
-        service = { pos: 106, len: 9, nxt: 273 }; //96
-        modifierCd = { pos: 113, len: 4, nxt: 273 }; //103
-        srvDateFrom = { pos: 127, len: 7, nxt: 273 }; //128
-        srvDateTo = { pos: 134, len: 7, nxt: 273 }; //135
-        detail = { pos: 184, len: 13, nxt: 273 }; //178
-        billedAmt = { pos: 285, len: 13, nxt: 273 }; //299
-        paidAmt = { pos: 299, len: 13, nxt: 273 }; //299
+        service = { pos: 106, len: 9, nxt: 273 }; // 96
+        modifierCd = { pos: 113, len: 4, nxt: 273 }; // 103
+        srvDateFrom = { pos: 127, len: 7, nxt: 273 }; // 128
+        srvDateTo = { pos: 134, len: 7, nxt: 273 }; // 135
+        detail = { pos: 184, len: 13, nxt: 273 }; // 178
+        billedAmt = { pos: 285, len: 13, nxt: 273 }; // 299
+        paidAmt = { pos: 299, len: 13, nxt: 273 }; // 299
         currentLength = 312;
         const lastProc = w.lastIndexOf("REV CD");
         const rem = w.substring(lastProc, w.length);
@@ -1401,9 +1373,9 @@ exports.getMedicareMemberPaid = (data) => {
           const svInfo = [];
           if (srvDetailArray && srvDetailArray.length) {
             for (const sv of srvDetailArray) {
-              const d = Constant.EOB_CODES.filter((f) => f.code === sv);
+              const d = Constant.EOB_CODES.filter((f12) => f12.code === sv);
               if (d && d.length) {
-                svInfo.push("(" + d[0].code + ")" + " " + d[0].desc);
+                svInfo.push(`(${d[0].code}) ${d[0].desc}`);
               }
             }
           }
@@ -1423,15 +1395,15 @@ exports.getMedicareMemberPaid = (data) => {
             svDescription: svInfo,
             srvcModifierCd: modifier.trim(),
           });
-          cnt = cnt + 1;
+          cnt += 1;
           currentLength = paidAmt.pos + paidAmt.nxt;
-          service.pos = service.pos + service.nxt;
-          srvDateFrom.pos = srvDateFrom.pos + srvDateFrom.nxt;
-          srvDateTo.pos = srvDateTo.pos + srvDateTo.nxt;
-          detail.pos = detail.pos + detail.nxt;
-          modifierCd.pos = modifierCd.pos + modifierCd.nxt;
-          billedAmt.pos = billedAmt.pos + billedAmt.nxt;
-          paidAmt.pos = paidAmt.pos + paidAmt.nxt;
+          service.pos += service.nxt;
+          srvDateFrom.pos += srvDateFrom.nxt;
+          srvDateTo.pos += srvDateTo.nxt;
+          detail.pos += detail.nxt;
+          modifierCd.pos += modifierCd.nxt;
+          billedAmt.pos += billedAmt.nxt;
+          paidAmt.pos += paidAmt.nxt;
         }
       }
     }
@@ -1456,7 +1428,7 @@ exports.getServices = (data) => {
   let i = 0;
   let x = 0;
   let leftData = "";
-  let l = data.length;
+  const l = data.length;
   while (i + x < l) {
     i = data.indexOf("PROC CD");
     if (i < 0) {
@@ -1473,7 +1445,7 @@ exports.getServices = (data) => {
           if (servDesc && servDesc.length) {
             s.desc = servDesc[0].desc;
           }
-          s.cnt = s.cnt + 1;
+          s.cnt += 1;
         }
       });
     }
@@ -1631,16 +1603,16 @@ exports.capturePosition = (data, pos) => {
       //   console.log('[what is my data]', d, cnt, pos);
       if (cnt === pos) {
         return d;
-      } else {
-        cnt = cnt + 1;
-        //   console.log('add counter', cnt);
       }
+      cnt += 1;
+      //   console.log('add counter', cnt);
     }
   }
   return "";
 };
-exports.captureAdjustment = (data, reportName, endTag) => {};
+exports.captureAdjustment = () => {};
 exports.captureReport = (data, reportName, endTag, cnt) => {
+  console.log("[CNT]", cnt);
   const i =
     reportName !== "CLAIMS DENIED"
       ? data.indexOf(reportName)
@@ -1676,8 +1648,9 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
         .split(" "),
       1
     );
-    return { amount: amts, totalCnt: totalCnt };
-  } else if (reportName === "TOTAL NO. ADJ:") {
+    return { amount: amts, totalCnt };
+  }
+  if (reportName === "TOTAL NO. ADJ:") {
     if (i < 0) {
       return { amount: 0, totalCnt: 0 };
     }
@@ -1693,8 +1666,9 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
         .split(" "),
       1
     );
-    return { amount: amts, totalCnt: totalCnt };
-  } else if (reportName === "TOTAL PROFESSIONAL SERVICE CLAIMS DENIED:") {
+    return { amount: amts, totalCnt };
+  }
+  if (reportName === "TOTAL PROFESSIONAL SERVICE CLAIMS DENIED:") {
     // console.log('[report', report);
     if (i < 0) {
       return { amount: 0, totalCnt: 0 };
@@ -1711,8 +1685,9 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
         .split(" "),
       1
     );
-    return { amount: amts, totalCnt: totalCnt };
-  } else if (
+    return { amount: amts, totalCnt };
+  }
+  if (
     reportName ===
     "TOTAL MEDICARE CROSSOVER PROFESSIONAL SERVICE CLAIMS DENIED:"
   ) {
@@ -1720,7 +1695,7 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
       return { amount: 0, totalCnt: 0 };
     }
     const totalAmountReported = report.replace(reportName, "");
-    //console.log('[TOTAL MEDICARE CROSSOVER PROFESSIONAL SERVICE CLAIMS DENIED:]', totalAmountReported);
+    // console.log('[TOTAL MEDICARE CROSSOVER PROFESSIONAL SERVICE CLAIMS DENIED:]', totalAmountReported);
     const amts = this.capturePosition(totalAmountReported.split(" "), 9);
     let totalCnt = totalAmountReported.indexOf("TOTAL NO. DENIED:");
     totalCnt = this.capturePosition(
@@ -1730,16 +1705,17 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
         .split(" "),
       1
     );
-    //console.log('totalCnt]', totalCnt);
-    return { amount: amts, totalCnt: totalCnt };
-  } else if (
+    // console.log('totalCnt]', totalCnt);
+    return { amount: amts, totalCnt };
+  }
+  if (
     reportName === "TOTAL MEDICARE CROSSOVER PROFESSIONAL SERVICE CLAIMS PAID:"
   ) {
     if (i < 0) {
       return { amount: 0, totalCnt: 0 };
     }
     const totalAmountReported = report.replace(reportName, "");
-    //console.log('[TOTAL PAID]', totalAmountReported);
+    // console.log('[TOTAL PAID]', totalAmountReported);
     const amts = this.capturePosition(totalAmountReported.split(" "), 7);
     let totalCnt = totalAmountReported.indexOf("TOTAL NO. PAID:");
     totalCnt = this.capturePosition(
@@ -1749,10 +1725,11 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
         .split(" "),
       1
     );
-    //console.log('amt', amts, totalCnt);
+    // console.log('amt', amts, totalCnt);
 
-    return { amount: amts, totalCnt: totalCnt };
-  } else if (reportName === "TOTAL PROFESSIONAL SERVICE CLAIMS PAID:") {
+    return { amount: amts, totalCnt };
+  }
+  if (reportName === "TOTAL PROFESSIONAL SERVICE CLAIMS PAID:") {
     const totalAmountReported = report.replace(reportName, "");
     const amts = this.capturePosition(totalAmountReported.split(" "), 4);
     let totalCnt = totalAmountReported.indexOf("TOTAL NO. PAID:");
@@ -1763,18 +1740,21 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
         .split(" "),
       1
     );
-    return { amount: amts, totalCnt: totalCnt };
-  } else if (reportName === "NET PAYMENT") {
+    return { amount: amts, totalCnt };
+  }
+  if (reportName === "NET PAYMENT") {
     const totalAmountReported = report.replace(reportName, "");
     const amts = this.capturePosition(totalAmountReported.split(" "), 1);
     return { amount: amts };
-  } else if (reportName === "TOTAL CLAIMS PAYMENTS") {
+  }
+  if (reportName === "TOTAL CLAIMS PAYMENTS") {
     const totalAmountReported = report.replace(reportName, "");
     const amts = this.capturePosition(totalAmountReported.split(" "), 1);
     return { totalCnt: amts };
-  } else if (reportName === "CLAIMS DENIED") {
+  }
+  if (reportName === "CLAIMS DENIED") {
     const deniedEndTag = report.indexOf("CLAIMS DENIED");
-    let newReport = report.substring(
+    const newReport = report.substring(
       deniedEndTag,
       report.indexOf("CLAIMS IN PROCESS")
     );
@@ -1784,4 +1764,5 @@ exports.captureReport = (data, reportName, endTag, cnt) => {
     );
     return { totalCnt: amts };
   }
+  return { amount: 0, totalCnt: 0 };
 };

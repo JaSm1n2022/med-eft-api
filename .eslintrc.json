@@ -1,0 +1,10 @@
+{
+    "env": { "node": true, "es6": true },
+    "extends": ["airbnb-base", "prettier"],
+    "plugins": ["import", "prettier"],
+    "rules": {
+      "prettier/prettier": "error",
+      "no-console": "off"
+    }
+  }
+  

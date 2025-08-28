@@ -1,18 +1,16 @@
 /* eslint-disable no-underscore-dangle, no-console, class-methods-use-this */
-const Validator = require('fastest-validator');
+const Validator = require("fastest-validator");
 
 const FV = new Validator();
-const exceptions = require('../exceptions/index');
+const exceptions = require("../exceptions/index");
 
-const {
-  signUpSchema
-} = require('./validationSchemas');
+const { signUpSchema } = require("./validationSchemas");
 
 class ParamsValidator {
   constructor() {
     this.supportedValidators = {
       asLocation: true,
-      asSignUp: true
+      asSignUp: true,
     };
   }
 
